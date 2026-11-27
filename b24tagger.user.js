@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         B24 Tagger BETA
 // @namespace    https://brand24.com
-// @version      0.38.34
+// @version      0.38.35
 // @description  Wtyczka do ułatwiania pracy w panelu Brand24
 // @author       B24 Tagger
 // @match        https://app.brand24.com/*
@@ -204,7 +204,7 @@
   // CONSTANTS & CONFIG
   // ───────────────────────────────────────────
 
-  const VERSION = '0.38.34';
+  const VERSION = '0.38.35';
   const LS = {
     SETUP_DONE:  'b24tagger_setup_done',
     PROJECTS:    'b24tagger_projects',
@@ -1587,6 +1587,17 @@
     }
   }
 
+  // Token CSRF z pola `tknB24` strony dodawania wzmianki → wartość albo null. Długości nie przypinamy: Brand24 dawał
+  // 32 znaki hex, od 2026-11-27 daje 64 (BRAND24_NETWORK.md §3), a wzorzec `{32}` uznawał wtedy każdy projekt za
+  // niedostępny. Zaślepka bez dostępu nie ma tego pola wcale (PANEL_STATE.md §4.5), więc o dostępie przesądza
+  // niepusta wartość bez spacji i cudzysłowów.
+  function _tknFromHtml(html) {
+    var s = String(html || '');
+    var m = s.match(/name="tknB24"[^>]*value="([A-Za-z0-9_-]{20,})"/) ||
+            s.match(/value="([A-Za-z0-9_-]{20,})"[^>]*name="tknB24"/);
+    return m ? m[1] : null;
+  }
+
   function _pnFetchNameCms(pid, base) {
     return new Promise(function(resolve) {
       GM_xmlhttpRequest({
@@ -1597,13 +1608,12 @@
           var html = resp.responseText || '';
           // Token wyciągamy od razu: ta sama odpowiedź, która mówi „wolno ci tu dodawać", zawiera
           // CSRF potrzebny do wysłania. Bez tego wysyłka pobierałaby tę samą stronę drugi raz.
-          var mT = html.match(/name="tknB24"[^>]*value="([a-f0-9]{32})"/) ||
-                   html.match(/value="([a-f0-9]{32})"[^>]*name="tknB24"/);
+          var tkn = _tknFromHtml(html);
           resolve({
             name:   _pnTitleFromCmsHtml(html),
-            csrf:   mT ? mT[1] : null,
-            canAdd: !!mT,
-            tags:   mT ? _formTagsFromHtml(html) : null,
+            csrf:   tkn,
+            canAdd: !!tkn,
+            tags:   tkn ? _formTagsFromHtml(html) : null,
             base:   base
           });
         },
@@ -17598,10 +17608,8 @@
       method: 'GET',
       url: fetchUrl,
       onload: function(resp) {
-        // Token is a 32-char hex in: <input type="hidden" name="tknB24" id="tknB24" value="XXXXXXXX...">
-        var m = (resp.responseText || '').match(/name="tknB24"[^>]*value="([a-f0-9]{32})"/);
-        if (!m) m = (resp.responseText || '').match(/value="([a-f0-9]{32})"[^>]*name="tknB24"/);
-        if (m && m[1]) { state.tknB24 = m[1]; state.tknB24Base = _b24base; cb(m[1], null); return; }
+        var tkn = _tknFromHtml(resp.responseText);
+        if (tkn) { state.tknB24 = tkn; state.tknB24Base = _b24base; cb(tkn, null); return; }
         cb(null, '\u26a0 Nie mo\u017cna pobra\u0107 tokenu CSRF ('+ _baseLabel(_b24base) + '). Sprawd\u017a czy jeste\u015b tam zalogowany.');
       },
       onerror: function() {
@@ -22037,6 +22045,31 @@
   // wersji CHANGELOG.json; zapisuje go release.py, nie edytować ręcznie.
   const CHANGELOG_FALLBACK = [
     {
+      "version": "0.38.35",
+      "date": "2026-11-27",
+      "label": "fix",
+      "changes": [
+        {
+          "type": "fix",
+          "area": "Tagowanie z pliku",
+          "title": "Naprawiono błąd, przez który przebieg z pliku pomijał wszystkie projekty",
+          "items": [
+            "Po zmianie po stronie Brand24 wtyczka uznawała każdy projekt z pliku za niedostępny i kończyła przebieg z zerem otagowanych wzmianek, choć przy wczytaniu pliku projekty ładowały się poprawnie."
+          ],
+          "text": "Naprawiono błąd, przez który przebieg z pliku pomijał wszystkie projekty. Po zmianie po stronie Brand24 wtyczka uznawała każdy projekt z pliku za niedostępny i kończyła przebieg z zerem otagowanych wzmianek, choć przy wczytaniu pliku projekty ładowały się poprawnie."
+        },
+        {
+          "type": "fix",
+          "area": "Dodawanie wzmianek",
+          "title": "Naprawiono błąd, przez który dodawanie wzmianek zgłaszało brak dostępu do projektu",
+          "items": [
+            "Ta sama zmiana po stronie Brand24 sprawiała, że znacznik dostępu pokazywał „Brak dostępu”, a dodanie wzmianki spoza strony projektu kończyło się prośbą o zalogowanie."
+          ],
+          "text": "Naprawiono błąd, przez który dodawanie wzmianek zgłaszało brak dostępu do projektu. Ta sama zmiana po stronie Brand24 sprawiała, że znacznik dostępu pokazywał „Brak dostępu”, a dodanie wzmianki spoza strony projektu kończyło się prośbą o zalogowanie."
+        }
+      ]
+    },
+    {
       "version": "0.38.34",
       "date": "2026-10-09",
       "label": "fix",
@@ -22231,24 +22264,6 @@
             "Koszt sprzed wersji 0.38.26 stoi w jednym wierszu bez podziału."
           ],
           "text": "Rozpiska kosztu AI w tym miesiącu na funkcje. Najechanie na wiersz „AI w tym miesiącu” w okienku Stan pokazuje koszt oceny AI w News i w kampaniach, tłumaczeń, przeglądu sentymentu i AI Tag. Koszt sprzed wersji 0.38.26 stoi w jednym wierszu bez podziału."
-        }
-      ]
-    },
-    {
-      "version": "0.38.25",
-      "date": "2026-10-08",
-      "label": "improved",
-      "changes": [
-        {
-          "type": "improved",
-          "area": "Kampanie H&M",
-          "title": "Alarm CAPTCHA stuka w kieliszek co 2 sekundy",
-          "items": [
-            "Dwa stuknięcia w szkło powtarzają się do rozwiązania testu, wyciszenia albo zatrzymania wyszukiwania.",
-            "Dźwięk włącza i wyłącza się w karcie Powiadomienia, w sekcji Dźwięki."
-          ],
-          "comment": "Ciągły pisk 880 Hz skutecznie budził, ale męczył bardziej niż sama CAPTCHA. Nowy dźwięk wybrał użytkownik z piętnastu próbek.",
-          "text": "Alarm CAPTCHA stuka w kieliszek co 2 sekundy. Dwa stuknięcia w szkło powtarzają się do rozwiązania testu, wyciszenia albo zatrzymania wyszukiwania. Dźwięk włącza i wyłącza się w karcie Powiadomienia, w sekcji Dźwięki."
         }
       ]
     }

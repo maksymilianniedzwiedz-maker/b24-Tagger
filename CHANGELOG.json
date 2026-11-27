@@ -1,5 +1,30 @@
 [
   {
+    "version": "0.38.35",
+    "date": "2026-11-27",
+    "label": "fix",
+    "changes": [
+      {
+        "type": "fix",
+        "area": "Tagowanie z pliku",
+        "title": "Naprawiono błąd, przez który przebieg z pliku pomijał wszystkie projekty",
+        "items": [
+          "Po zmianie po stronie Brand24 wtyczka uznawała każdy projekt z pliku za niedostępny i kończyła przebieg z zerem otagowanych wzmianek, choć przy wczytaniu pliku projekty ładowały się poprawnie."
+        ],
+        "text": "Naprawiono błąd, przez który przebieg z pliku pomijał wszystkie projekty. Po zmianie po stronie Brand24 wtyczka uznawała każdy projekt z pliku za niedostępny i kończyła przebieg z zerem otagowanych wzmianek, choć przy wczytaniu pliku projekty ładowały się poprawnie."
+      },
+      {
+        "type": "fix",
+        "area": "Dodawanie wzmianek",
+        "title": "Naprawiono błąd, przez który dodawanie wzmianek zgłaszało brak dostępu do projektu",
+        "items": [
+          "Ta sama zmiana po stronie Brand24 sprawiała, że znacznik dostępu pokazywał „Brak dostępu”, a dodanie wzmianki spoza strony projektu kończyło się prośbą o zalogowanie."
+        ],
+        "text": "Naprawiono błąd, przez który dodawanie wzmianek zgłaszało brak dostępu do projektu. Ta sama zmiana po stronie Brand24 sprawiała, że znacznik dostępu pokazywał „Brak dostępu”, a dodanie wzmianki spoza strony projektu kończyło się prośbą o zalogowanie."
+      }
+    ]
+  },
+  {
     "version": "0.38.34",
     "date": "2026-10-09",
     "label": "fix",

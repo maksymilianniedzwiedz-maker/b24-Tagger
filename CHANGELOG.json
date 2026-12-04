@@ -1378,6 +1378,31 @@
     ]
   },
   {
+    "version": "0.37.5",
+    "date": "2026-12-04",
+    "label": "fix",
+    "changes": [
+      {
+        "type": "fix",
+        "area": "Dodawanie wzmianek",
+        "title": "Naprawiono błąd, przez który dodawanie wzmianek zgłaszało brak dostępu do projektu",
+        "items": [
+          "Po zmianie po stronie Brand24 znacznik dostępu pokazywał „Brak dostępu”, przycisk „Dodaj wzmiankę do Brand24” w panelu Niestandardowe był nieaktywny, a dodanie wzmianki spoza strony projektu kończyło się prośbą o zalogowanie."
+        ],
+        "text": "Naprawiono błąd, przez który dodawanie wzmianek zgłaszało brak dostępu do projektu. Po zmianie po stronie Brand24 znacznik dostępu pokazywał „Brak dostępu”, przycisk „Dodaj wzmiankę do Brand24” w panelu Niestandardowe był nieaktywny, a dodanie wzmianki spoza strony projektu kończyło się prośbą o zalogowanie."
+      },
+      {
+        "type": "fix",
+        "area": "Tagowanie z pliku",
+        "title": "Naprawiono błąd, przez który przebieg z pliku nie odświeżał tagów projektów",
+        "items": [
+          "Ta sama zmiana po stronie Brand24 sprawiała, że przebieg brał tylko tagi zapisane w pamięci, więc oceny przypisane do tagów dodanych w Brand24 po ostatniej wizycie w projekcie były pomijane."
+        ],
+        "text": "Naprawiono błąd, przez który przebieg z pliku nie odświeżał tagów projektów. Ta sama zmiana po stronie Brand24 sprawiała, że przebieg brał tylko tagi zapisane w pamięci, więc oceny przypisane do tagów dodanych w Brand24 po ostatniej wizycie w projekcie były pomijane."
+      }
+    ]
+  },
+  {
     "version": "0.37.4",
     "date": "2026-10-06",
     "label": "fix",

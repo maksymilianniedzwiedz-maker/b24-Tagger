@@ -1,5 +1,28 @@
 [
   {
+    "version": "0.37.5",
+    "date": "2026-12",
+    "name": "Wydanie 0.37.5",
+    "summary": "Cześć! Krótka, ale pilna aktualizacja: po zmianie po stronie Brand24 wtyczka przestała rozpoznawać dostęp do projektów. Naprawiliśmy to, dodawanie wzmianek i tagowanie z pliku działają jak przedtem.",
+    "features": [],
+    "changes": [],
+    "fixes": [
+      {
+        "area": "Dodawanie wzmianek",
+        "items": [
+          "Naprawiono błąd, przez który znacznik dostępu pokazywał „Brak dostępu”, przycisk „Dodaj wzmiankę do Brand24” w panelu Niestandardowe był nieaktywny, a dodanie wzmianki spoza strony projektu kończyło się prośbą o zalogowanie."
+        ]
+      },
+      {
+        "area": "Tagowanie z pliku",
+        "items": [
+          "Naprawiono błąd, przez który przebieg z pliku brał tylko tagi zapisane w pamięci i pomijał oceny przypisane do tagów dodanych w Brand24 po ostatniej wizycie w projekcie."
+        ]
+      }
+    ],
+    "outro": "Miłego tagowania!"
+  },
+  {
     "version": "0.37.4",
     "date": "2026-10",
     "name": "Wydanie 0.37.4",

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         B24 Tagger BETA
 // @namespace    https://brand24.com
-// @version      0.37.4
+// @version      0.37.5
 // @description  Wtyczka do ułatwiania pracy w panelu Brand24
 // @author       B24 Tagger
 // @match        https://app.brand24.com/*
@@ -184,7 +184,7 @@
   // CONSTANTS & CONFIG
   // ───────────────────────────────────────────
 
-  const VERSION = '0.37.4';
+  const VERSION = '0.37.5';
   const LS = {
     SETUP_DONE:  'b24tagger_setup_done',
     PROJECTS:    'b24tagger_projects',
@@ -1400,6 +1400,17 @@
     });
   }
 
+  // Token CSRF z pola `tknB24` strony dodawania wzmianki → wartość albo null. Długości nie przypinamy: Brand24 dawał
+  // 32 znaki hex, od 2026-11-27 daje 64 (BRAND24_NETWORK.md §3), a wzorzec `{32}` uznawał wtedy każdy projekt za
+  // niedostępny. Zaślepka bez dostępu nie ma tego pola wcale (PANEL_STATE.md §4.5), więc o dostępie przesądza
+  // niepusta wartość bez spacji i cudzysłowów.
+  function _tknFromHtml(html) {
+    var s = String(html || '');
+    var m = s.match(/name="tknB24"[^>]*value="([A-Za-z0-9_-]{20,})"/) ||
+            s.match(/value="([A-Za-z0-9_-]{20,})"[^>]*name="tknB24"/);
+    return m ? m[1] : null;
+  }
+
   // Cross-domain przez GM_xmlhttpRequest (ciasteczka lecą z requestem), więc z panelu `.com`
   // można zapytać `.pl` i odwrotnie. `canAdd` — obecność tokenu CSRF — jest jedynym rzetelnym
   // dowodem „mam sesję i wolno mi dodawać do tego projektu na tym panelu".
@@ -1413,12 +1424,11 @@
           var html = resp.responseText || '';
           // Token wyciągamy od razu: ta sama odpowiedź, która mówi „wolno ci tu dodawać", zawiera
           // CSRF potrzebny do wysłania. Bez tego wysyłka pobierałaby tę samą stronę drugi raz.
-          var mT = html.match(/name="tknB24"[^>]*value="([a-f0-9]{32})"/) ||
-                   html.match(/value="([a-f0-9]{32})"[^>]*name="tknB24"/);
+          var tkn = _tknFromHtml(html);
           resolve({
             name:   _pnTitleFromCmsHtml(html),
-            csrf:   mT ? mT[1] : null,
-            canAdd: !!mT,
+            csrf:   tkn,
+            canAdd: !!tkn,
             base:   base
           });
         },
@@ -12941,10 +12951,8 @@
       method: 'GET',
       url: fetchUrl,
       onload: function(resp) {
-        // Token is a 32-char hex in: <input type="hidden" name="tknB24" id="tknB24" value="XXXXXXXX...">
-        var m = (resp.responseText || '').match(/name="tknB24"[^>]*value="([a-f0-9]{32})"/);
-        if (!m) m = (resp.responseText || '').match(/value="([a-f0-9]{32})"[^>]*name="tknB24"/);
-        if (m && m[1]) { state.tknB24 = m[1]; state.tknB24Base = _b24base; cb(m[1], null); return; }
+        var tkn = _tknFromHtml(resp.responseText);
+        if (tkn) { state.tknB24 = tkn; state.tknB24Base = _b24base; cb(tkn, null); return; }
         cb(null, '\u26a0 Nie mo\u017cna pobra\u0107 tokenu CSRF ('+ _baseLabel(_b24base) + '). Sprawd\u017a czy jeste\u015b tam zalogowany.');
       },
       onerror: function() {
@@ -18416,6 +18424,31 @@
   // wersji CHANGELOG.json; zapisuje go release.py, nie edytować ręcznie.
   const CHANGELOG_FALLBACK = [
     {
+      "version": "0.37.5",
+      "date": "2026-12-04",
+      "label": "fix",
+      "changes": [
+        {
+          "type": "fix",
+          "area": "Dodawanie wzmianek",
+          "title": "Naprawiono błąd, przez który dodawanie wzmianek zgłaszało brak dostępu do projektu",
+          "items": [
+            "Po zmianie po stronie Brand24 znacznik dostępu pokazywał „Brak dostępu”, przycisk „Dodaj wzmiankę do Brand24” w panelu Niestandardowe był nieaktywny, a dodanie wzmianki spoza strony projektu kończyło się prośbą o zalogowanie."
+          ],
+          "text": "Naprawiono błąd, przez który dodawanie wzmianek zgłaszało brak dostępu do projektu. Po zmianie po stronie Brand24 znacznik dostępu pokazywał „Brak dostępu”, przycisk „Dodaj wzmiankę do Brand24” w panelu Niestandardowe był nieaktywny, a dodanie wzmianki spoza strony projektu kończyło się prośbą o zalogowanie."
+        },
+        {
+          "type": "fix",
+          "area": "Tagowanie z pliku",
+          "title": "Naprawiono błąd, przez który przebieg z pliku nie odświeżał tagów projektów",
+          "items": [
+            "Ta sama zmiana po stronie Brand24 sprawiała, że przebieg brał tylko tagi zapisane w pamięci, więc oceny przypisane do tagów dodanych w Brand24 po ostatniej wizycie w projekcie były pomijane."
+          ],
+          "text": "Naprawiono błąd, przez który przebieg z pliku nie odświeżał tagów projektów. Ta sama zmiana po stronie Brand24 sprawiała, że przebieg brał tylko tagi zapisane w pamięci, więc oceny przypisane do tagów dodanych w Brand24 po ostatniej wizycie w projekcie były pomijane."
+        }
+      ]
+    },
+    {
       "version": "0.37.4",
       "date": "2026-10-06",
       "label": "fix",
@@ -18665,24 +18698,6 @@
             "Dotychczasowe ustawienia z obu paneli przechodzą automatycznie. Prompt o tej samej treści się nie dubluje."
           ],
           "text": "Ustawienia AI są wspólne dla app.brand24.com i panel.brand24.pl. Klucze API, prompty i wybrane modele są zapisane w Tampermonkeyu. Wyczyszczenie danych strony Brand24 ich nie usuwa. Dotychczasowe ustawienia z obu paneli przechodzą automatycznie. Prompt o tej samej treści się nie dubluje."
-        }
-      ]
-    },
-    {
-      "version": "0.36.5",
-      "date": "2026-10-01",
-      "label": "fix",
-      "changes": [
-        {
-          "type": "fix",
-          "area": "Ustawienia AI",
-          "title": "Naprawiono odrzucanie poprawnych kluczy Gemini",
-          "items": [
-            "Klucz Gemini zaczynający się od „AQ.” był uznawany za niepoprawny.",
-            "Pole klucza ostrzega, gdy wklejono klucz innego dostawcy, np. klucz Gemini w polu Claude."
-          ],
-          "action": "Jeśli klucz Gemini zniknął z ustawień, wklej go ponownie.",
-          "text": "Naprawiono odrzucanie poprawnych kluczy Gemini. Klucz Gemini zaczynający się od „AQ.” był uznawany za niepoprawny. Pole klucza ostrzega, gdy wklejono klucz innego dostawcy, np. klucz Gemini w polu Claude. Jeśli klucz Gemini zniknął z ustawień, wklej go ponownie."
         }
       ]
     }
